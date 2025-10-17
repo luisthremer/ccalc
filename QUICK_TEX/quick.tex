@@ -1,0 +1,28 @@
+\documentclass[12pt]{article}
+
+\usepackage[landscape,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{braket}
+\usepackage{breqn}
+
+\title{Simple Landscape LaTeX Document for Physicists}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+
+\newcommand{\gtt}[3]{GTT(#1,#2,#3)}
+\newcommand{\goo}[3]{\operatorname{G00}(#1,#2,#3)}
+\newcommand{\gto}[3]{GT0(#1,#2,#3)}
+\newcommand{\got}[3]{G0T(#1,#2,#3)}
+
+\maketitle
+
+\begin{dmath}
+\sum_{j=1}^{N}\sum_{m=1}^{N}\sum_{i=1}^{N}\sum_{l=1}^{N}\sum_{\sigma=0}^{1}\sum_{\sigma^\prime=0}^{1}
+\left(-\gtt{j}{i}{\sigma}{0}\,\goo{m}{l}{\sigma^\prime}{0} - \gto{j}{l}{\sigma^\prime}{0}\,\got{m}{i}{\sigma}{0} - \gtt{i}{j}{\sigma}{0}\,\goo{l}{m}{\sigma^\prime}{0} - \gto{i}{m}{\sigma^\prime}{0}\,\got{l}{j}{\sigma}{0}\right)
++ \sum_{i=1}^{N}\sum_{l=1}^{N}\sum_{\sigma=0}^{1}
+\left(2\,\gtt{j}{i}{\sigma}{0} + 2\,\gtt{i}{j}{\sigma}{0}\right)
+\end{dmath}
+
+\end{document}
