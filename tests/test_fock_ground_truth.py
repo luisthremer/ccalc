@@ -62,9 +62,6 @@ class NormalOrderGroundTruth(unittest.TestCase):
 
 
 class WickGroundTruth(unittest.TestCase):
-    # Known bug #11: WickTheorem._pairing_sign counts every crossing from both pairs, so
-    # crossing contractions always get sign +. Remove the decorator in the fix/ PR.
-    @unittest.expectedFailure
     def test_wick_equals_direct_expectation_on_occupation_states(self):
         for pattern in PATTERNS:
             original = build_string(pattern)

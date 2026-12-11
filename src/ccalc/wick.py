@@ -270,7 +270,7 @@ class WickTheorem:
             # Count how many operators between i and j have been contracted
             # with operators outside this range
             for other_idx, (k, l) in enumerate(pairing):
-                if idx != other_idx:
+                if idx < other_idx:  # each unordered pair of contractions once
                     # Check for crossing
                     if (i < k < j < l) or (k < i < l < j):
                         sign *= -1
