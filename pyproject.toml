@@ -7,7 +7,7 @@ name = "ccalc"
 version = "0.1.0"
 description = "Symbolic second-quantization algebra: Wick's theorem, normal ordering, symbolic sums"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = []
 
 [tool.setuptools.packages.find]

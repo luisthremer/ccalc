@@ -18,7 +18,7 @@ Speziell entwickelt für **Strongly Correlated Electrons** und die Anwendung von
 
 ## Installation
 
-Keine externe Abhängigkeiten! Nur Python 3.9+ benötigt.
+Keine externe Abhängigkeiten! Nur Python 3.11+ benötigt.
 
 ```bash
 cd ccalc
