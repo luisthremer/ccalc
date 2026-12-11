@@ -19,6 +19,7 @@ Symbolic second-quantization algebra for strongly correlated electrons: parse La
 - The parser must fail loudly (`ValueError`) on text it does not understand. A silently dropped factor gives a plausible but wrong formula.
 - A bug fix needs a test in `tests/` that fails without it.
 - Equations in docs/answers use MathJax.
+- No third-party dependencies. Never sympy, especially not `sympy.physics.secondquant`: the owner finds it hard to understand. Write the small stdlib version.
 
 ## Workflow
 Branching and commit rules: `docs/BRANCHING.md`. Open problems: `docs/KNOWN_ISSUES.md`. CI runs the tests on every PR; keep it green.
