@@ -3,12 +3,12 @@ Symbolic calculation of the current-current correlation function
 with normal ordering and Wick's theorem.
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from commutators import anticommutator, normal_order
-from summation import SumIndex, expectation_value, sum_over
-from latex_parser import to_latex
-from wick import apply_wick, no_spin_flip
-from simplify import simplify_expression_coefficients
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.commutators import anticommutator, normal_order
+from ccalc.summation import SumIndex, expectation_value, sum_over
+from ccalc.latex_parser import to_latex
+from ccalc.wick import apply_wick, no_spin_flip
+from ccalc.simplify import simplify_expression_coefficients
 
 # Helper: Symbolic complex number Z_{a,b}
 def Z(a, b):

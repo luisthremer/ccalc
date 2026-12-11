@@ -18,11 +18,13 @@ Speziell entwickelt für **Strongly Correlated Electrons** und die Anwendung von
 
 ## Installation
 
-Keine externe Abhängigkeiten! Nur Python 3.8+ benötigt.
+Keine externe Abhängigkeiten! Nur Python 3.9+ benötigt.
 
 ```bash
 cd ccalc
-python examples.py  # Beispiele ausführen
+python -m pip install -e .
+python examples/examples.py  # Beispiele ausführen
+python -m unittest discover -s tests  # Tests
 ```
 
 ## Schnellstart
@@ -30,7 +32,7 @@ python examples.py  # Beispiele ausführen
 ### Operatoren erstellen
 
 ```python
-from operators import create_operator, OperatorString, OperatorExpression
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
 
 # Einzelne Operatoren
 c_i = create_operator('c', 'i', 'sigma')        # Vernichtungsoperator
@@ -43,7 +45,7 @@ n_i = OperatorString([c_dag_i, c_i])  # Teilchenzahl-Operator
 ### LaTeX Input verwenden
 
 ```python
-from latex_parser import parse_latex, to_latex
+from ccalc.latex_parser import parse_latex, to_latex
 
 # LaTeX String parsen
 expr = parse_latex(r"\sum_{i,j} c^\dagger_{i,\sigma} c_{j,\sigma}")
@@ -55,7 +57,7 @@ latex_out = to_latex(expr)
 ### Summen über Gitterplätze
 
 ```python
-from summation import sum_over, SumIndex
+from ccalc.summation import sum_over, SumIndex
 
 # ∑_i c†_i c_i
 summed = sum_over(expr, [SumIndex('i'), SumIndex('j')])
@@ -64,7 +66,7 @@ summed = sum_over(expr, [SumIndex('i'), SumIndex('j')])
 ### Erwartungswerte
 
 ```python
-from summation import expectation_value
+from ccalc.summation import expectation_value
 
 # ⟨c†_i c_j⟩
 expectation = expectation_value(expr, sum_indices=[SumIndex('i')])
@@ -83,7 +85,7 @@ expr_with_hc = expr.add_hc()  # expr + expr†
 ### Kommutatoren
 
 ```python
-from commutators import commutator, anticommutator
+from ccalc.commutators import commutator, anticommutator
 
 # [A, B]
 comm = commutator(A, B)
@@ -95,7 +97,7 @@ anticomm = anticommutator(A, B)
 ### Normal Ordering
 
 ```python
-from commutators import normal_order
+from ccalc.commutators import normal_order
 
 # c_i c†_j → δ_ij - c†_j c_i
 normal = normal_order(op_string)
@@ -104,8 +106,8 @@ normal = normal_order(op_string)
 ## Beispiel: Typische Rechnung
 
 ```python
-from latex_parser import parse_latex, to_latex
-from wick import apply_wick, no_spin_flip
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.wick import apply_wick, no_spin_flip
 
 # Input
 latex_in = r"\sum_{i,j}\sum_{\sigma,\sigma'} \langle c^\dagger_{i,\sigma} c_{i,\sigma'} c^\dagger_{j,\sigma} c_{j,\sigma'} \rangle"
@@ -125,13 +127,19 @@ print(latex_out)
 
 ```
 ccalc/
-├── operators.py       # Basis-Klassen für Operatoren
-├── summation.py       # Symbolische Summen und Kronecker-Deltas
-├── latex_parser.py    # LaTeX Input/Output
-├── commutators.py     # Kommutatoren und Antikommutatoren
-├── wick.py           # Wick's Theorem Implementation
-├── examples.py       # Beispiele und Tests
-└── README.md         # Diese Datei
+├── src/ccalc/
+│   ├── operators.py       # FermionOperator, OperatorString, OperatorExpression
+│   ├── coefficients.py    # Coefficient (Zahl * Symbole, I = imaginäre Einheit)
+│   ├── indices.py         # Index, OperatorIndices, LaTeX-Namen
+│   ├── summation.py       # Symbolische Summen und Kronecker-Deltas
+│   ├── latex_parser.py    # LaTeX Input/Output (rekursiver Parser)
+│   ├── commutators.py     # Kommutatoren, Antikommutatoren, Normalordnung
+│   ├── wick.py            # Wick's Theorem
+│   └── simplify.py        # Koeffizienten vereinfachen
+├── tests/                 # unittest, keine Abhängigkeiten
+├── examples/              # lauffähige Beispiele
+├── docs/                  # OVERVIEW, KNOWN_ISSUES, BRANCHING
+└── .github/workflows/     # CI
 ```
 
 ## Wichtige Klassen
@@ -166,7 +174,7 @@ Für Erwartungswerte im Grundzustand:
 ## Constraints für Wick's Theorem
 
 ```python
-from wick import no_spin_flip, no_double_dagger, no_double_annihilation
+from ccalc.wick import no_spin_flip, no_double_dagger, no_double_annihilation
 
 # Verhindere Spin-Flip
 result = apply_wick(expr, constraints=[no_spin_flip])
@@ -224,3 +232,10 @@ Bei Fragen oder Verbesserungsvorschlägen: Issue auf GitHub öffnen oder Pull Re
 ---
 
 **Viel Erfolg bei deinen Berechnungen in der Vielteilchenphysik!** 🎯
+
+## LaTeX-Syntax (Parser)
+
+- `+`/`-` trennen Terme nur auf oberster Ebene einer Klammer; `i+a_x` in Indizes ist erlaubt.
+- `(A - h.c.)` bedeutet $A - A^\dagger$ und bezieht sich auf alles, was in derselben Klammer davor steht.
+- Koeffizienten: Zahlen, `\frac{1}{2}`, einzelne Buchstaben mit Indizes (`Z_{i,j}`, `t`). `I t` und `It` sind beide $I\cdot t$. `I` ist die imaginäre Einheit, alle anderen Symbole gelten als reell.
+- Unbekannter Text löst einen `ValueError` aus (nichts wird still verworfen).

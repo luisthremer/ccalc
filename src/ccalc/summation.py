@@ -9,16 +9,14 @@ ALF_EXPECTATION_RE = re.compile(r"\\langle(?P<body>.*?)\\rangle", re.DOTALL)
 ALF_ANNIHILATION_RE = re.compile(r"c_{([^}]+)}(?:\(([^)]+)\))?")
 ALF_CREATION_RE = re.compile(r"c\^\{\\dag\}_{([^}]+)}(?:\(([^)]+)\))?")
 from dataclasses import dataclass
-from operators import (
-    Index,
-    OperatorExpression,
-    OperatorString,
-    _split_factors,
-    _combine_coefficients,
-    _format_index_name_for_latex,
-    _parse_index_name_from_latex,
+from .operators import Index, OperatorExpression, OperatorString
+from .coefficients import Coefficient, split_factors, combine_coefficients
+from .indices import (
+    format_index_name_for_latex,
+    parse_index_name_from_latex,
+    base_index_name,
 )
-from simplify import simplify_expression_coefficients
+from .simplify import simplify_expression_coefficients
 @dataclass(frozen=True)
 
 
@@ -233,14 +231,14 @@ def _parse_delta_factor(factor: str) -> Optional[SymbolicDelta]:
     if ',' not in inner:
         return None
     left_raw, right_raw = inner.split(',', 1)
-    left = _parse_index_name_from_latex(left_raw)
-    right = _parse_index_name_from_latex(right_raw)
+    left = parse_index_name_from_latex(left_raw)
+    right = parse_index_name_from_latex(right_raw)
     return SymbolicDelta(left, right)
 
 
 def _format_delta_factor(left: str, right: str) -> str:
-    left_str = _format_index_name_for_latex(left)
-    right_str = _format_index_name_for_latex(right)
+    left_str = format_index_name_for_latex(left)
+    right_str = format_index_name_for_latex(right)
     return f"\\delta_{{{left_str},{right_str}}}"
 
 
@@ -254,10 +252,9 @@ def _term_depends_on_index(term: OperatorString, index_name: str, delta_pairs: L
     for delta in delta_pairs:
         if delta.contains(index_name):
             return True
-    coeff = term.coefficient
-    coeff_str = coeff if isinstance(coeff, str) else str(coeff)
+    coeff_str = str(term.coefficient)
     if coeff_str:
-        latex_name = _format_index_name_for_latex(index_name)
+        latex_name = format_index_name_for_latex(index_name)
         if latex_name and latex_name in coeff_str:
             return True
         if index_name in coeff_str:
@@ -266,7 +263,7 @@ def _term_depends_on_index(term: OperatorString, index_name: str, delta_pairs: L
 
 
 def _apply_sum_index_to_term(term: OperatorString, index_name: str) -> Tuple[OperatorString, List[SymbolicDelta], bool]:
-    numeric, factors = _split_factors(term.coefficient)
+    numeric, factors = split_factors(term.coefficient)
     delta_pairs: List[Tuple[SymbolicDelta, bool]] = []
     other_factors: List[str] = []
     for factor in factors:
@@ -305,11 +302,11 @@ def _apply_sum_index_to_term(term: OperatorString, index_name: str) -> Tuple[Ope
     ]
 
     # Rebuild coefficient
-    coeff = numeric
+    coeff = Coefficient.from_value(numeric)
     for factor in other_factors:
-        coeff = _combine_coefficients(coeff, factor)
+        coeff = combine_coefficients(coeff, factor)
     for delta, _ in delta_pairs:
-        coeff = _combine_coefficients(coeff, delta.to_factor())
+        coeff = combine_coefficients(coeff, delta.to_factor())
 
     return OperatorString(operators, coeff), [delta for delta, _ in delta_pairs], consumed_delta
 
@@ -362,30 +359,15 @@ class SumIndex:
             return None
         if isinstance(value, int):
             return str(value)
-        return _format_index_name_for_latex(str(value))
+        return format_index_name_for_latex(str(value))
 
     def to_latex(self) -> str:
-        name_tex = _format_index_name_for_latex(self.name)
+        name_tex = format_index_name_for_latex(self.name)
         if self.is_concrete():
             start_tex = self._format_bound_for_latex(self.range_start)
             end_tex = self._format_bound_for_latex(self.range_end)
             return f"\\sum_{{{name_tex}={start_tex}}}^{{{end_tex}}}"
         return f"\\sum_{{{name_tex}}}"
-
-
-def _base_index_name(name: str) -> str:
-    """Return the undecorated base symbol for an index name."""
-    if not name:
-        return name
-
-    base = name
-    if '^' in base:
-        base = base.split('^', 1)[0]
-
-    while base.endswith("'"):
-        base = base[:-1]
-
-    return base
 
 
 def _dedupe_sum_indices(indices: List['SumIndex']) -> List['SumIndex']:
@@ -522,14 +504,14 @@ class SummedExpression:
         by_base: Dict[str, SumIndex] = {}
         for idx in self.sum_indices:
             if idx.range_start is not None or idx.range_end is not None:
-                base_name = _base_index_name(idx.name)
+                base_name = base_index_name(idx.name)
                 stored = by_base.get(base_name)
                 if stored is None or (stored.range_start is None and stored.range_end is None):
                     by_base[base_name] = idx
 
         for idx in self.sum_indices:
             if idx.range_start is None and idx.range_end is None:
-                template = by_base.get(_base_index_name(idx.name))
+                template = by_base.get(base_index_name(idx.name))
                 if template and (template.range_start is not None or template.range_end is not None):
                     idx.range_start = template.range_start
                     idx.range_end = template.range_end

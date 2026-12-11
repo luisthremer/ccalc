@@ -3,10 +3,10 @@ Simple tests for the ccalc framework
 Run with: python3 test_basic.py
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from latex_parser import parse_latex, to_latex
-from commutators import normal_order, commutator, anticommutator
-from summation import expectation_value
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.commutators import normal_order, commutator, anticommutator
+from ccalc.summation import expectation_value
 
 
 def test_operator_creation():
@@ -80,8 +80,11 @@ def test_latex_roundtrip():
     expr_orig = OperatorExpression([OperatorString([c_dag, c])])
     latex = expr_orig.to_latex()
     
-    assert 'c^\\dagger' in latex
+    assert 'c^{\\dag}' in latex
     assert 'c_{' in latex
+    from ccalc import parse_latex
+    back = parse_latex(latex).expression.terms[0]
+    assert back.operators[0].is_creation() and back.operators[1].is_annihilation()
     print("✓")
 
 
@@ -163,7 +166,7 @@ def test_product():
 def test_summation():
     """Test summation syntax."""
     print("Test 12: Summation... ", end="")
-    from summation import sum_over, SumIndex
+    from ccalc.summation import sum_over, SumIndex
     
     c_dag = create_operator('cdag', 'i', 'sigma')
     c = create_operator('c', 'i', 'sigma')

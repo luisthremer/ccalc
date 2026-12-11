@@ -3,10 +3,10 @@ Symbolic calculation of the current-current correlation function
 ⟨j_{l,m}(τ) j_{n,o}(0)⟩ for strongly correlated electrons.
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from commutators import anticommutator
-from summation import SumIndex, expectation_value
-from latex_parser import to_latex
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.commutators import anticommutator
+from ccalc.summation import SumIndex, expectation_value
+from ccalc.latex_parser import to_latex
 
 # Helper: Symbolic complex number Z_{a,b}
 def Z(a, b):

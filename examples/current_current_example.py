@@ -1,4 +1,4 @@
-from operators import (
+from ccalc.operators import (
     FermionOperator,
     OperatorString,
     OperatorExpression,
@@ -6,9 +6,9 @@ from operators import (
     Index,
     OpType,
 )
-from commutators import Anticommutator, normal_order
-from simplify import simplify_expression_coefficients
-from summation import SumIndex, sum_over
+from ccalc.commutators import Anticommutator, normal_order
+from ccalc.simplify import simplify_expression_coefficients
+from ccalc.summation import SumIndex, sum_over
 
 INPUT_LATEX = r"""\begin{equation}\braket{j_{l,m}(\tau) j_{n,o}(0)} = \frac{i}{2} U \sum_{\sigma,\sigma'} \braket{\{\sum_{\sigma''}c^{\dag}_{m,\sigma''}(\tau)c_{m,\sigma''}(\tau), Z_{l,m} c^{\dag}_{l,\sigma}(\tau) c_{m,\sigma}(\tau) - \text{h.c.}\} \{\sum_{\sigma'''}c^{\dag}_{n,\sigma'''}(0)c_{n,\sigma'''}(0), Z_{n,o} c^{\dag}_{n,\sigma'}(0) c_{o,\sigma'}(0) - \text{h.c.}\}}\end{equation}"""
 

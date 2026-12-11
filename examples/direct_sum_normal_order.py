@@ -1,13 +1,13 @@
-from operators import (
+from ccalc.operators import (
     FermionOperator, OperatorString, OperatorExpression, OpType, Index, OperatorIndices, create_operator
 )
-from summation import SummedExpression, SumIndex, factor_sums, format_factored_latex, translate_to_ALF
-from wick import (
+from ccalc.summation import SummedExpression, SumIndex, factor_sums, format_factored_latex, translate_to_ALF
+from ccalc.wick import (
     apply_wick,
     inverse_normal_order_correlators,
     remove_forbidden_deltas,
 )
-from simplify import simplify_expression_coefficients
+from ccalc.simplify import simplify_expression_coefficients
 
 # Define forbidden equalities (same as before)
 FORBIDDEN_EQUALITIES = [

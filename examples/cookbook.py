@@ -3,10 +3,10 @@ Cookbook: Common calculations in many-body physics
 Typical use cases for strongly correlated electrons
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from summation import sum_over, SumIndex, expectation_value
-from latex_parser import parse_latex, to_latex
-from commutators import normal_order, commutator
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.summation import sum_over, SumIndex, expectation_value
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.commutators import normal_order, commutator
 
 
 # ============================================================================

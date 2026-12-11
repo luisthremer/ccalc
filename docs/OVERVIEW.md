@@ -1,5 +1,7 @@
 # Project Overview: ccalc
 
+> Note: the file tree below predates the `src/ccalc/` layout. See README.md for the current structure.
+
 ## 🎯 Was wurde erstellt?
 
 Ein vollständiges Python-Framework für **symbolische Berechnungen in der Vielteilchenphysik** mit Second Quantization.

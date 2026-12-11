@@ -1,7 +1,7 @@
-from operators import create_operator, OperatorString, OperatorExpression
-from commutators import normal_order
-from simplify import simplify_expression_coefficients
-from summation import SumIndex, sum_over
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.commutators import normal_order
+from ccalc.simplify import simplify_expression_coefficients
+from ccalc.summation import SumIndex, sum_over
 
 
 def main():
