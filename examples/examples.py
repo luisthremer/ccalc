@@ -3,11 +3,11 @@ Example usage of the fermionic operator framework.
 Demonstrates how to use the system for many-body physics calculations.
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from summation import SummedExpression, SumIndex, expectation_value, sum_over
-from latex_parser import parse_latex, to_latex
-from commutators import commutator, anticommutator, normal_order
-from wick import apply_wick, no_spin_flip
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.summation import SummedExpression, SumIndex, expectation_value, sum_over
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.commutators import commutator, anticommutator, normal_order
+from ccalc.wick import apply_wick, no_spin_flip
 
 
 def example1_basic_operators():

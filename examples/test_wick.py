@@ -2,10 +2,10 @@
 Test Wick's theorem with a simple example.
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from summation import expectation_value
-from latex_parser import to_latex
-from wick import apply_wick
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.summation import expectation_value
+from ccalc.latex_parser import to_latex
+from ccalc.wick import apply_wick
 
 def test_simple_wick():
     """

@@ -3,11 +3,11 @@ Interactive calculator for fermionic operators.
 Use this to perform your own calculations!
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from summation import sum_over, SumIndex, expectation_value, KroneckerDelta
-from latex_parser import parse_latex, to_latex
-from commutators import commutator, anticommutator, normal_order
-from wick import apply_wick, no_spin_flip, no_double_dagger
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.summation import sum_over, SumIndex, expectation_value, KroneckerDelta
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.commutators import commutator, anticommutator, normal_order
+from ccalc.wick import apply_wick, no_spin_flip, no_double_dagger
 
 
 def main():
@@ -137,20 +137,20 @@ def main():
 Usage examples:
 
 # Create operators
-from operators import create_operator
+from ccalc.operators import create_operator
 c = create_operator('c', 'i', 'sigma')
 cdag = create_operator('cdag', 'i', 'sigma')
 
 # Parse LaTeX
-from latex_parser import parse_latex
+from ccalc.latex_parser import parse_latex
 expr = parse_latex(r"\\sum_{{i}} c^\\dagger_{{i,\\sigma}} c_{{i,\\sigma}}")
 
 # Apply operations
-from commutators import normal_order
+from ccalc.commutators import normal_order
 result = normal_order(operator_string)
 
 # Output to LaTeX
-from latex_parser import to_latex
+from ccalc.latex_parser import to_latex
 latex = to_latex(expression)
 """)
     print()

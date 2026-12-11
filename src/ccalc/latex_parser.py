@@ -6,7 +6,7 @@ Allows input and output in LaTeX format.
 import re
 from typing import List, Tuple, Optional, Union
 
-from operators import (
+from .operators import (
     FermionOperator,
     OperatorString,
     OperatorExpression,
@@ -14,9 +14,10 @@ from operators import (
     Index,
     OperatorIndices,
     create_operator,
-    _parse_index_name_from_latex,
 )
-from summation import SummedExpression, SumIndex, KroneckerDelta
+from .coefficients import Coefficient
+from .indices import parse_index_name_from_latex
+from .summation import SummedExpression, SumIndex, KroneckerDelta
 
 
 class LaTeXParser:
@@ -35,13 +36,14 @@ class LaTeXParser:
 
     def __init__(self):
         # Regex patterns
-        self.operator_pattern = re.compile(r'c(\^\{?\\dagger\}?)?_\{([^}]+)\}')
+        self.operator_pattern = re.compile(r'c(\^\{?\\dag(?:ger)?\}?)?_\{([^}]+)\}')
         self.sum_pattern = re.compile(
             r'\\sum(?:_\{([^}]+)\}|\{([^}]+)\})(?:\^\{([^}]+)\}|\^([^\\\s{}]+))?'
         )
         self.expectation_pattern = r'\\langle\s*(.*?)\s*\\rangle'
         self.delta_pattern = r'\\delta_\{([^}]+)\}'
         self.hc_pattern = r'(\\text\{h\.c\.\}|h\.c\.|\\text\{H\.c\.\})'
+        self._hc_re = re.compile(self.hc_pattern)
         self.simple_operator_pattern = re.compile(
             r'c\^\{([^}]*)\}_(?:\{([^}]+)\}|([^\\\s{}(]+))(?:\(([^\)]+)\))?'
         )
@@ -77,24 +79,7 @@ class LaTeXParser:
         for match in re.finditer(self.delta_pattern, inner_expr):
             inner_expr = inner_expr.replace(match.group(0), '', 1)
 
-        # Check for hermitian conjugate
-        has_hc = bool(re.search(self.hc_pattern, inner_expr))
-        if has_hc:
-            inner_expr = re.sub(self.hc_pattern, '', inner_expr)
-
-        # Split by + to get terms
-        terms = self._split_terms(inner_expr)
-
-        # Parse each term
-        operator_expr = OperatorExpression()
-        for term in terms:
-            op_string = self._parse_term(term.strip())
-            if op_string:
-                operator_expr.add_term(op_string)
-
-        # Add hermitian conjugate if needed
-        if has_hc:
-            operator_expr = operator_expr.add_hc()
+        operator_expr = self._parse_expression(inner_expr)
 
         return SummedExpression(operator_expr, sum_indices, deltas, is_expectation)
 
@@ -164,7 +149,7 @@ class LaTeXParser:
                     name_piece, start_piece = token.split('=', 1)
                     name_token = name_piece.strip()
                     range_start = convert_bound(start_piece)
-                name = _parse_index_name_from_latex(name_token)
+                name = parse_index_name_from_latex(name_token)
                 range_end = convert_bound(upper)
                 sum_indices.append(SumIndex(name, range_start, range_end))
 
@@ -181,64 +166,123 @@ class LaTeXParser:
             indices_str = match.group(1)
             parts = indices_str.split(',')
             if len(parts) == 2:
-                idx1 = Index(_parse_index_name_from_latex(parts[0].strip()))
-                idx2 = Index(_parse_index_name_from_latex(parts[1].strip()))
+                idx1 = Index(parse_index_name_from_latex(parts[0].strip()))
+                idx2 = Index(parse_index_name_from_latex(parts[1].strip()))
                 deltas.append(KroneckerDelta(idx1, idx2))
 
         return deltas
 
-    def _split_terms(self, expr: str) -> List[str]:
-        """
-        Split expression by + sign, being careful about signs.
-        """
-        terms = []
-        current_term = ""
+    # ---- expression grammar -------------------------------------------------
+    #   sum     := (sign | product | 'h.c.')*          stops at ')' or end
+    #   product := factor+                              stops at '+', '-', ')', 'h.c.'
+    #   factor  := '(' sum ')' | operator | number | symbol | \frac{a}{b} | '*'
+    # 'h.c.' conjugates everything written so far in the enclosing group, so
+    # "(A - h.c.)" is A - A^dagger. Text the grammar does not know raises ValueError.
 
-        for char in expr:
-            if char == '+':
-                if current_term.strip():
-                    terms.append(current_term.strip())
-                current_term = ""
-            else:
-                current_term += char
+    _SKIP_RE = re.compile(r'(?:\s|\\[,;:!]|\\left|\\right|\\cdot|\*)+')
+    _NUMBER_RE = re.compile(r'\d+(?:\.\d+)?')
+    _SCRIPT_RE = re.compile(r'[_^](?:\{[^{}]*\}|[A-Za-z0-9])')
+    _COMMAND_RE = re.compile(r'\\[A-Za-z]+')
+    _FRAC_RE = re.compile(r'\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}')
 
-        if current_term.strip():
-            terms.append(current_term.strip())
+    def _parse_expression(self, text: str) -> OperatorExpression:
+        expr, pos = self._parse_sum(text, 0, top_level=True)
+        if pos < len(text):
+            raise ValueError(f"Unbalanced ')' at position {pos} in {text!r}")
+        return expr
 
-        return terms
+    def _skip(self, text: str, pos: int) -> int:
+        match = self._SKIP_RE.match(text, pos)
+        return match.end() if match else pos
 
-    def _parse_term(self, term_str: str) -> Optional[OperatorString]:
-        """
-        Parse a single term (product of operators).
-        """
-        operators = []
+    def _parse_sum(self, text: str, pos: int, top_level: bool) -> Tuple[OperatorExpression, int]:
+        terms: List[OperatorString] = []
+        sign = 1
+        while True:
+            pos = self._skip(text, pos)
+            if pos >= len(text):
+                if not top_level:
+                    raise ValueError(f"Missing ')' in {text!r}")
+                return OperatorExpression(terms), pos
+            char = text[pos]
+            if char == ')':
+                if top_level:
+                    return OperatorExpression(terms), pos
+                return OperatorExpression(terms), pos + 1
+            if char in '+-':
+                if char == '-':
+                    sign = -sign
+                pos += 1
+                continue
+            hc_match = self._hc_re.match(text, pos)
+            if hc_match:
+                conjugate = OperatorExpression(terms).dagger()
+                terms.extend(t.multiply_coefficient(sign) for t in conjugate.terms)
+                sign = 1
+                pos = hc_match.end()
+                continue
+            product, pos = self._parse_product(text, pos)
+            terms.extend(t.multiply_coefficient(sign) for t in product.terms)
+            sign = 1
 
-        for match in self.operator_pattern.finditer(term_str):
-            is_dagger = match.group(1) is not None
-            indices_str = match.group(2)
+    def _parse_product(self, text: str, pos: int) -> Tuple[OperatorExpression, int]:
+        result = OperatorExpression([OperatorString([])])
+        while True:
+            pos = self._skip(text, pos)
+            if pos >= len(text) or text[pos] in '+-)' or self._hc_re.match(text, pos):
+                return result, pos
+            if text[pos] == '(':
+                group, pos = self._parse_sum(text, pos + 1, top_level=False)
+                result = result.multiply(group)
+                continue
+            op_match = self.operator_pattern.match(text, pos)
+            if op_match:
+                result = result.multiply(OperatorExpression([OperatorString([self._make_operator(op_match)])]))
+                pos = op_match.end()
+                continue
+            coeff, pos = self._parse_coefficient_atom(text, pos)
+            result = result.multiply(OperatorExpression([OperatorString([], coeff)]))
 
-            raw_indices = [idx.strip() for idx in indices_str.split(',') if idx.strip()]
+    def _make_operator(self, match: re.Match) -> FermionOperator:
+        raw = [part.strip() for part in match.group(2).split(',') if part.strip()]
+        if len(raw) < 2:
+            raise ValueError(f"Operator needs site and spin indices: {match.group(0)!r}")
+        time = Index(parse_index_name_from_latex(raw[2])) if len(raw) >= 3 else None
+        indices = OperatorIndices(
+            site=Index(parse_index_name_from_latex(raw[0])),
+            spin=Index(parse_index_name_from_latex(raw[1])),
+            time=time,
+        )
+        op_type = OpType.CREATION if match.group(1) is not None else OpType.ANNIHILATION
+        return FermionOperator(op_type, indices)
 
-            if len(raw_indices) >= 2:
-                site_name = _parse_index_name_from_latex(raw_indices[0])
-                spin_name = _parse_index_name_from_latex(raw_indices[1])
-                time_index = None
-                if len(raw_indices) >= 3:
-                    time_name = _parse_index_name_from_latex(raw_indices[2])
-                    time_index = Index(time_name)
+    def _parse_coefficient_atom(self, text: str, pos: int) -> Tuple[Coefficient, int]:
+        match = self._NUMBER_RE.match(text, pos)
+        if match:
+            return Coefficient.from_value(float(match.group(0))), match.end()
 
-                op_type = OpType.CREATION if is_dagger else OpType.ANNIHILATION
-                op_indices = OperatorIndices(
-                    site=Index(site_name),
-                    spin=Index(spin_name),
-                    time=time_index
-                )
+        match = self._FRAC_RE.match(text, pos)
+        if match:
+            num, den = match.group(1).strip(), match.group(2).strip()
+            if self._NUMBER_RE.fullmatch(num) and self._NUMBER_RE.fullmatch(den) and float(den) != 0:
+                return Coefficient.from_value(float(num) / float(den)), match.end()
+            return Coefficient(1.0, (match.group(0),)), match.end()
 
-                operators.append(FermionOperator(op_type, op_indices))
-
-        if operators:
-            return OperatorString(operators)
-        return None
+        # One symbol = one letter or LaTeX command, plus optional _/^ scripts.
+        # "I t" and "It" both mean I*t, as in LaTeX math mode.
+        match = self._COMMAND_RE.match(text, pos) or re.compile(r'[A-Za-z]').match(text, pos)
+        if not match:
+            raise ValueError(f"Cannot parse {text[pos:pos + 20]!r} at position {pos} in {text!r}")
+        if match.group(0) == 'c' and self._SCRIPT_RE.match(text, match.end()):
+            # c with scripts is an operator; reaching here means its indices are malformed.
+            raise ValueError(f"Malformed operator {text[pos:pos + 20]!r} in {text!r}")
+        end = match.end()
+        while True:
+            script = self._SCRIPT_RE.match(text, end)
+            if not script:
+                break
+            end = script.end()
+        return Coefficient(1.0, (text[pos:end].replace(' ', ''),)), end
 
     def _normalize_simple_operators(self, latex_str: str) -> str:
         r"""Convert shorthand like c^{\sigma}_a into c_{a,\sigma} or c^{\dagger}_{a,\sigma}."""

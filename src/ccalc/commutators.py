@@ -3,8 +3,8 @@ Commutators and anticommutators for fermionic operators.
 """
 
 from typing import List, Tuple
-from operators import FermionOperator, OperatorString, OperatorExpression
-from simplify import simplify_expression_coefficients
+from .operators import FermionOperator, OperatorString, OperatorExpression
+from .simplify import simplify_expression_coefficients
 
 
 class Commutator:

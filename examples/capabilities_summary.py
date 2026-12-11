@@ -2,11 +2,11 @@
 Summary: What the ccalc framework can do now.
 """
 
-from operators import create_operator, OperatorString, OperatorExpression
-from commutators import anticommutator, normal_order, commutator
-from summation import SumIndex, expectation_value, sum_over
-from latex_parser import parse_latex, to_latex
-from simplify import simplify_expression_coefficients
+from ccalc.operators import create_operator, OperatorString, OperatorExpression
+from ccalc.commutators import anticommutator, normal_order, commutator
+from ccalc.summation import SumIndex, expectation_value, sum_over
+from ccalc.latex_parser import parse_latex, to_latex
+from ccalc.simplify import simplify_expression_coefficients
 
 print("="*70)
 print("CCALC FRAMEWORK - CURRENT CAPABILITIES")

@@ -3,25 +3,24 @@
 import re
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
-from operators import (
+from .operators import (
     FermionOperator,
     OperatorString,
     OperatorExpression,
     OpType,
-    _combine_coefficients,
-    _split_factors,
-    _parse_index_name_from_latex,
     OperatorIndices,
     Index,
 )
-from summation import (
+from .coefficients import Coefficient, combine_coefficients, split_factors
+from .indices import parse_index_name_from_latex
+from .summation import (
     SummedExpression,
     SummationResult,
     SumIndex,
     _parse_delta_factor,
 )
-from commutators import normal_order, _delta_symbol
-from simplify import simplify_expression_coefficients
+from .commutators import normal_order, _delta_symbol
+from .simplify import simplify_expression_coefficients
 
 
 class Contraction:
@@ -228,7 +227,7 @@ class WickTheorem:
         coeff = op_string.coefficient
         sign = self._pairing_sign(op_string, pairing)
         if sign == -1:
-            coeff = _combine_coefficients(coeff, -1)
+            coeff = combine_coefficients(coeff, -1)
 
         for i, j in pairing:
             contraction = Contraction(
@@ -252,7 +251,7 @@ class WickTheorem:
                 return None
 
             for factor in factors:
-                coeff = _combine_coefficients(coeff, factor)
+                coeff = combine_coefficients(coeff, factor)
 
         return OperatorString([], coeff)
     
@@ -415,7 +414,7 @@ def remove_forbidden_deltas(
     """Drop terms containing Kronecker deltas equating forbidden index pairs."""
 
     normalized_pairs = {
-        tuple(sorted((_parse_index_name_from_latex(left), _parse_index_name_from_latex(right))))
+        tuple(sorted((parse_index_name_from_latex(left), parse_index_name_from_latex(right))))
         for left, right in forbidden_pairs
     }
     if not normalized_pairs:
@@ -434,7 +433,7 @@ def remove_forbidden_deltas(
 
     kept_terms: List[OperatorString] = []
     for term in summed_expr.expression.terms:
-        _, symbols = _split_factors(term.coefficient)
+        _, symbols = split_factors(term.coefficient)
         for symbol in symbols:
             delta = _parse_delta_factor(symbol)
             if delta is None:
@@ -443,7 +442,7 @@ def remove_forbidden_deltas(
             if key in normalized_pairs:
                 break
         else:
-            numeric, symbols = _split_factors(term.coefficient)
+            numeric, symbols = split_factors(term.coefficient)
             filtered_symbols: List[str] = []
             for symbol in symbols:
                 delta = _parse_delta_factor(symbol)
@@ -451,9 +450,9 @@ def remove_forbidden_deltas(
                     continue
                 filtered_symbols.append(symbol)
 
-            coeff = numeric
+            coeff = Coefficient.from_value(numeric)
             for symbol in filtered_symbols:
-                coeff = _combine_coefficients(coeff, symbol)
+                coeff = combine_coefficients(coeff, symbol)
 
             kept_terms.append(OperatorString(term.operators.copy(), coeff))
 
@@ -471,7 +470,7 @@ def _inverse_normal_order_term(term: OperatorString) -> List[OperatorString]:
 
     while pending:
         current = pending.pop()
-        numeric, symbols = _split_factors(current.coefficient)
+        numeric, symbols = split_factors(current.coefficient)
         info = None
         for symbol in symbols:
             parsed = _parse_expectation(symbol)
@@ -490,11 +489,11 @@ def _inverse_normal_order_term(term: OperatorString) -> List[OperatorString]:
         remaining_symbols = symbols.copy()
         remaining_symbols.remove(exp_symbol)
 
-        base_coeff = numeric
+        base_coeff = Coefficient.from_value(numeric)
         for sym in remaining_symbols:
-            base_coeff = _combine_coefficients(base_coeff, sym)
+            base_coeff = combine_coefficients(base_coeff, sym)
 
-        if base_coeff in (0, 0.0, "0", "0.0"):
+        if base_coeff.is_zero():
             continue
 
         delta_factor = _delta_symbol(op_ann, op_cre)
@@ -503,12 +502,12 @@ def _inverse_normal_order_term(term: OperatorString) -> List[OperatorString]:
         # Delta term
         coeff_delta = base_coeff
         if delta_factor != "1":
-            coeff_delta = _combine_coefficients(coeff_delta, delta_factor)
+            coeff_delta = combine_coefficients(coeff_delta, delta_factor)
         pending.append(OperatorString(current.operators.copy(), coeff_delta))
 
         # Reordered expectation term with minus sign
-        coeff_expect = _combine_coefficients(base_coeff, -1)
-        coeff_expect = _combine_coefficients(coeff_expect, reordered_expect)
+        coeff_expect = combine_coefficients(base_coeff, -1)
+        coeff_expect = combine_coefficients(coeff_expect, reordered_expect)
         pending.append(OperatorString(current.operators.copy(), coeff_expect))
 
     return result
@@ -538,10 +537,10 @@ def _parse_operator_from_latex(text: str) -> FermionOperator:
     indices_raw = [piece.strip() for piece in match.group(2).split(',') if piece.strip()]
     if len(indices_raw) < 2:
         raise ValueError(f"Operator missing indices: {text}")
-    site = Index(_parse_index_name_from_latex(indices_raw[0]))
-    spin = Index(_parse_index_name_from_latex(indices_raw[1]))
+    site = Index(parse_index_name_from_latex(indices_raw[0]))
+    spin = Index(parse_index_name_from_latex(indices_raw[1]))
     time_token = match.group(3)
-    time = Index(_parse_index_name_from_latex(time_token)) if time_token else None
+    time = Index(parse_index_name_from_latex(time_token)) if time_token else None
     indices = OperatorIndices(site, spin, time)
     op_type = OpType.CREATION if is_creation else OpType.ANNIHILATION
     return FermionOperator(op_type, indices)

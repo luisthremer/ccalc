@@ -9,7 +9,7 @@ Fermionic Operator Framework for Many-Body Physics
 # IMPORTS
 # ============================================================================
 
-from operators import (
+from ccalc.operators import (
     create_operator,           # Create c or c† operators
     OperatorString,           # Product of operators (preserves order!)
     OperatorExpression,       # Sum of operator strings
@@ -19,7 +19,7 @@ from operators import (
     OperatorIndices           # Container for all indices
 )
 
-from summation import (
+from ccalc.summation import (
     SummedExpression,         # Expression with ∑ symbols
     SumIndex,                 # Summation index
     KroneckerDelta,          # δ_{i,j}
@@ -27,21 +27,21 @@ from summation import (
     sum_over                  # Add ∑ to expression
 )
 
-from latex_parser import (
+from ccalc.latex_parser import (
     parse_latex,              # LaTeX string → Expression
     to_latex,                 # Expression → LaTeX string
     LaTeXParser,             # Parser class
     LaTeXFormatter           # Formatter class
 )
 
-from commutators import (
+from ccalc.commutators import (
     commutator,               # [A, B]
     anticommutator,           # {A, B}
     normal_order,             # c† to the left
     apply_anticommutation_relation  # Swap two operators
 )
 
-from wick import (
+from ccalc.wick import (
     WickTheorem,              # Wick's theorem class
     apply_wick,               # Apply Wick to expression
     Contraction,              # Pairing of operators

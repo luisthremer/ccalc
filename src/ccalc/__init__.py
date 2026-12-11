@@ -24,14 +24,15 @@ Quick start:
 Examples:
 ---------
 Run examples:
-    python3 examples.py     # Comprehensive examples
-    python3 demo.py         # Interactive demo
-    python3 cookbook.py     # Practical recipes
-    python3 quick_reference.py  # Cheat sheet
+    python3 examples/examples.py     # Comprehensive examples
+    python3 examples/demo.py         # Interactive demo
+    python3 examples/cookbook.py     # Practical recipes
+    python3 examples/quick_reference.py  # Cheat sheet
 """
 
 # Core operator functionality
-from operators import (
+from .coefficients import Coefficient
+from .operators import (
     FermionOperator,
     OperatorString,
     OperatorExpression,
@@ -42,7 +43,7 @@ from operators import (
 )
 
 # Summation and symbolic math
-from summation import (
+from .summation import (
     SummedExpression,
     SumIndex,
     KroneckerDelta,
@@ -51,7 +52,7 @@ from summation import (
 )
 
 # LaTeX support
-from latex_parser import (
+from .latex_parser import (
     parse_latex,
     to_latex,
     LaTeXParser,
@@ -59,7 +60,7 @@ from latex_parser import (
 )
 
 # Commutators and normal ordering
-from commutators import (
+from .commutators import (
     commutator,
     anticommutator,
     normal_order,
@@ -69,7 +70,7 @@ from commutators import (
 )
 
 # Wick's theorem
-from wick import (
+from .wick import (
     WickTheorem,
     apply_wick,
     Contraction,
@@ -90,6 +91,7 @@ __all__ = [
     'Index',
     'OperatorIndices',
     'create_operator',
+    'Coefficient',
     
     # Summation
     'SummedExpression',
