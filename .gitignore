@@ -49,3 +49,10 @@ htmlcov/
 docs/_build/
 scratch_old/
 .venv/
+
+# LaTeX build artifacts (contain local paths)
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
